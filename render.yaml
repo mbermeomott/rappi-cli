@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rappi-mcp
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: RAPPI_TOKEN
+        sync: false
+      - key: RAPPI_DEVICE_ID
+        sync: false
+      - key: RAPPI_LAT
+        sync: false
+      - key: RAPPI_LNG
+        sync: false
+      - key: MCP_API_KEY
+        sync: false
