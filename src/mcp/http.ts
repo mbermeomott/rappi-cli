@@ -12,15 +12,19 @@ const app = new Hono();
 
 app.get("/", (c) => c.text("rappi-mcp: ok"));
 
-app.use("/mcp", async (c, next) => {
+// Two ways to authenticate: an `Authorization: Bearer <key>` header (for
+// curl/CLI clients), or the key embedded in the URL path as /mcp/<key> —
+// needed because claude.ai's custom connector UI only takes a single URL
+// field (plus OAuth client id/secret, which this simple server doesn't use).
+async function requireAuth(c: any, next: () => Promise<void>) {
   const auth = c.req.header("authorization");
-  if (auth !== `Bearer ${API_KEY}`) {
-    return c.json({ error: "Unauthorized" }, 401);
-  }
+  const keyFromPath = c.req.param("key");
+  const ok = auth === `Bearer ${API_KEY}` || keyFromPath === API_KEY;
+  if (!ok) return c.json({ error: "Unauthorized" }, 401);
   await next();
-});
+}
 
-app.all("/mcp", async (c) => {
+async function mcpHandler(c: any) {
   // Stateless mode: a fresh server + transport per request, no shared session state.
   const server = createRappiServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
@@ -28,7 +32,12 @@ app.all("/mcp", async (c) => {
   });
   await server.connect(transport);
   return transport.handleRequest(c.req.raw);
-});
+}
+
+app.use("/mcp", requireAuth);
+app.use("/mcp/:key", requireAuth);
+app.all("/mcp", mcpHandler);
+app.all("/mcp/:key", mcpHandler);
 
 const port = Number(process.env.PORT) || 3200;
 console.error(`[rappi-mcp-http] listening on :${port}`);
