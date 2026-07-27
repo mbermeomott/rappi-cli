@@ -12,19 +12,6 @@ const app = new Hono();
 
 app.get("/", (c) => c.text("rappi-mcp: ok"));
 
-app.get("/debug/env/:key", (c) => {
-  if (c.req.param("key") !== API_KEY) return c.json({ error: "Unauthorized" }, 401);
-  const token = process.env.RAPPI_TOKEN ?? "";
-  return c.json({
-    tokenLen: token.length,
-    tokenPrefix: token.slice(0, 10),
-    tokenSuffix: token.slice(-6),
-    deviceId: process.env.RAPPI_DEVICE_ID ?? null,
-    lat: process.env.RAPPI_LAT ?? null,
-    lng: process.env.RAPPI_LNG ?? null,
-  });
-});
-
 // Two ways to authenticate: an `Authorization: Bearer <key>` header (for
 // curl/CLI clients), or the key embedded in the URL path as /mcp/<key> —
 // needed because claude.ai's custom connector UI only takes a single URL
